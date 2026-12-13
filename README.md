@@ -288,19 +288,20 @@ public function reindexCatalog(int|string $id, string $progressToken): McpRespon
 
 ### Example 4: Securing an MCP Endpoint with GEMVC JWT Auth
 
+Use `ProtectedApiService` (or `requireAuth()` in the constructor). Do not return 401 from `$this->request->auth()` in the method.
+
 ```php
-public function handle(): McpResponse
+class Catalog extends ProtectedApiService
 {
-    if (!$this->request->auth(['admin', 'ai-agent'])) {
-        return McpResponse::error(
-            id: $this->request->post['id'] ?? null,
-            code: McpResponse::ERROR_INVALID_REQUEST,
-            message: 'Unauthorized: valid Bearer token required',
-            httpStatus: 401,
-        );
+    public function __construct(Request $request)
+    {
+        parent::__construct($request, ['admin', 'ai-agent']);
     }
 
-    // ... dispatch MCP methods ...
+    public function handle(): McpResponse
+    {
+        return $this->callController(new CatalogController($this->request))->handle();
+    }
 }
 ```
 
